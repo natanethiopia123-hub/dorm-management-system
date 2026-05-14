@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adormas Login</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    </style>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "#f0f7ff",
+                        "surface-container-lowest": "#ffffff",
+                        "on-surface": "#0f172a",
+                        "primary": "#0ea5e9",
+                        "secondary": "#64748b",
+                        "error": "#dc2626",
+                        "surface-variant": "#e2e8f0",
+                        "success": "#10b981"
+                    },
+                    animation: {
+                        fadeIn: "fadeIn 0.5s ease-in",
+                        slideUp: "slideUp 0.6s ease-out"
+                    },
+                    keyframes: {
+                        fadeIn: { "0%": { opacity: "0" }, "100%": { opacity: "1" } },
+                        slideUp: { "0%": { transform: "translateY(20px)", opacity: "0" }, "100%": { transform: "translateY(0)", opacity: "1" } }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        input:focus { @apply ring-2 ring-primary/30 border-primary; }
+        button { @apply transition-all duration-300; }
+        button:hover { @apply shadow-lg transform hover:scale-105; }
+        .gradient-bg { background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%); }
+        .card-hover { @apply transition-all duration-300 hover:shadow-2xl hover:scale-105; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-cyan-50 text-on-surface">
+    <div class="flex min-h-screen items-center justify-center p-4">
+        <div class="w-full max-w-md animate-slideUp">
+            <div class="text-center mb-10">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full gradient-bg mb-4">
+                    <span class="material-symbols-outlined text-white text-3xl">home</span>
+                </div>
+                <h1 class="text-4xl font-black text-primary">Adormas</h1>
+                <p class="text-secondary mt-2 text-sm">Dormitory Management System</p>
+            </div>
+
+            <div class="bg-surface-container-lowest rounded-2xl shadow-2xl border border-surface-variant/30 p-8 card-hover">
+                <form id="loginForm">
+                    <div class="mb-5">
+                        <label class="block text-sm font-semibold text-on-surface mb-2">Email Address</label>
+                        <input type="email" id="email" required
+                               class="w-full px-4 py-3 border border-surface-variant rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition bg-blue-50"
+                               placeholder="admin@dorm.com">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold text-on-surface mb-2">Password</label>
+                        <input type="password" id="password" required
+                               class="w-full px-4 py-3 border border-surface-variant rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition bg-blue-50"
+                               placeholder="••••••••">
+                    </div>
+                    <div class="mb-6 flex items-center justify-between">
+                        <label class="flex items-center gap-2 cursor-pointer group">
+                            <input type="checkbox" id="rememberCheckbox" class="w-4 h-4 text-primary focus:ring-primary border-surface-variant rounded accent-primary">
+                            <span class="text-sm text-secondary group-hover:text-primary transition">Remember me</span>
+                        </label>
+                    </div>
+                    <button type="submit"
+                            class="w-full gradient-bg text-white py-3 px-4 rounded-lg font-semibold hover:shadow-lg hover:opacity-95 transition-all">
+                        Sign In
+                    </button>
+                </form>
+
+                <div class="mt-6 text-center">
+                    <p class="text-secondary text-sm">Don't have an account? <a href="register.html" class="text-primary font-semibold hover:underline transition">Register here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function setCookie(name, value, days) {
+            const date = new Date();
+            date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+            document.cookie = `${name}=${encodeURIComponent(value)}; expires=${date.toUTCString()}; path=/`;
+        }
+        
+        function getCookie(name) {
+            const cookies = document.cookie.split('; ');
+            for (let cookie of cookies) {
+                const [key, val] = cookie.split('=');
+                if (key === name) return decodeURIComponent(val);
+            }
+            return null;
+        }
+        
+        // Pre-fill email if cookie exists
+        const savedEmail = getCookie('adormas_email');
+        if (savedEmail) {
+            document.getElementById('email').value = savedEmail;
+            document.getElementById('rememberCheckbox').checked = true;
+        }
+        
+        // Handle login
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const remember = document.getElementById('rememberCheckbox').checked;
+            
+            // Save email cookie if "Remember me" is checked
+            if (remember) {
+                setCookie('adormas_email', email, 30);
+            } else {
+                // Remove the cookie if it exists
+                document.cookie = 'adormas_email=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/';
+            }
+            
+            try {
+                const response = await fetch('/adormas/api/index.php?route=auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('role', data.role);
+                    alert('Login successful! Redirecting...');
+                    
+                    if (data.role === 'admin') {
+                        window.location.href = 'admin_dashboard.html';
+                    } else {
+                        window.location.href = 'resident_dashboard.html';
+                    }
+                } else {
+                    alert('Login failed: ' + (data.error || 'Invalid credentials'));
+                }
+            } catch (error) {
+                alert('Error connecting to server. Make sure Apache is running.');
+            }
+        });
+    </script>
+</body>
+</html>

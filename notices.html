@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Notices - Adormas Admin</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+        /* Sidebar Toggle Button */
+        .sidebar-toggle {
+            @apply fixed top-4 left-4 z-50 p-2 rounded-lg hover:bg-blue-50 bg-white border border-surface-variant;
+            @apply block md:hidden;
+        }
+
+        .sidebar-toggle.show { @apply block; }
+
+        /* Sidebar */
+        .sidebar {
+            @apply w-64 bg-white border-r border-surface-variant flex flex-col py-6 px-4 shrink-0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                @apply fixed left-0 top-0 z-40 h-screen shadow-2xl;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            .sidebar.show { transform: translateX(0); }
+        }
+
+        .sidebar-close {
+            @apply hidden md:hidden text-secondary hover:text-primary;
+        }
+
+        .sidebar-close.show { @apply block; }
+
+        .overlay {
+            @apply hidden fixed inset-0 bg-black/40 z-30;
+        }
+
+        @media (max-width: 768px) {
+            .overlay.show { @apply block; }
+        }
+
+        /* Sidebar Items */
+        .sidebar-item {
+            @apply flex items-center gap-3 px-4 py-3 rounded-lg text-secondary;
+            @apply transition-all duration-300 hover:text-primary hover:bg-blue-50;
+        }
+
+        .sidebar-item.active {
+            @apply text-white font-semibold;
+            background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
+        }
+
+        /* Card & Status Styles */
+        .card-shadow { @apply shadow-md hover:shadow-xl transition-all duration-300 hover:scale-105; }
+        .gradient-bg { background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%); }
+    </style>
+</head>
+<body class="bg-background text-on-surface">
+
+<!-- Mobile Overlay -->
+<div id="overlay" class="overlay"></div>
+
+<!-- Mobile Sidebar Toggle -->
+<button id="sidebarToggle" class="sidebar-toggle hover:bg-blue-50">
+    <span class="material-symbols-outlined text-2xl text-primary">menu</span>
+</button>
+
+<!-- Layout Container -->
+<div class="flex">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+        <!-- Close Button (Mobile) -->
+        <button id="sidebarClose" class="sidebar-close ml-auto mb-4 p-2 hover:bg-blue-50 rounded-lg">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+
+        <!-- Logo -->
+        <div class="mb-8">
+            <div class="flex items-center gap-2 mb-2">
+                <div class="w-10 h-10 rounded-lg gradient-bg flex items-center justify-center flex-shrink-0">
+                    <span class="material-symbols-outlined text-white">admin_panel_settings</span>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black text-primary">Adormas</h1>
+                    <p class="text-xs text-secondary">Admin Panel</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 flex flex-col space-y-2">
+            <a href="admin_dashboard.html" class="sidebar-item">
+                <span class="material-symbols-outlined">dashboard</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="rooms.html" class="sidebar-item">
+                <span class="material-symbols-outlined">bed</span>
+                <span>Rooms</span>
+            </a>
+            <a href="complaints.html" class="sidebar-item">
+                <span class="material-symbols-outlined">chat</span>
+                <span>Complaints</span>
+            </a>
+            <a href="notices.html" class="sidebar-item active">
+                <span class="material-symbols-outlined">campaign</span>
+                <span>Notices</span>
+            </a>
+            <a href="export.html" class="sidebar-item">
+                <span class="material-symbols-outlined">file_download</span>
+                <span>Export</span>
+            </a>
+        </nav>
+
+        <!-- Logout -->
+        <div class="mt-auto pt-4 border-t border-surface-variant">
+            <button id="logoutBtn" class="sidebar-item text-secondary hover:text-error w-full justify-start">
+                <span class="material-symbols-outlined">logout</span>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto p-6">
+        <header class="flex justify-between items-center h-16 px-6 -mx-6 -mt-6 mb-6 bg-white border-b border-surface-variant/20 shadow-sm">
+            <h2 class="text-2xl font-bold text-on-surface">Manage Announcements</h2>
+        </header>
+            <div class="max-w-3xl mx-auto space-y-6">
+                <!-- Create Notice Card -->
+                <div class="bg-white border border-surface-variant/30 rounded-xl p-6 card-shadow">
+                    <h3 class="text-lg font-bold text-on-surface mb-4">Post New Announcement</h3>
+                    <form id="createNoticeForm">
+                        <input type="text" id="noticeTitle" placeholder="Announcement Title" required
+                               class="w-full mb-3 px-4 py-3 border border-surface-variant rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition bg-blue-50">
+                        <textarea id="noticeContent" rows="4" placeholder="Content (please write your notice)" required
+                               class="w-full mb-3 px-4 py-3 border border-surface-variant rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition bg-blue-50"></textarea>
+                        <button type="submit" class="gradient-bg text-white px-6 py-3 rounded-lg font-semibold hover:shadow-lg transition-all">Post Announcement</button>
+                    </form>
+                </div>
+
+                <!-- Existing Notices List -->
+                <div class="bg-white border border-surface-variant/30 rounded-xl p-6 card-shadow">
+                    <h3 class="text-lg font-bold text-on-surface mb-4">All Announcements</h3>
+                    <div id="noticesList" class="space-y-3">
+                        <p class="text-secondary">Loading...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+
+    if (!token || role !== 'admin') {
+        window.location.href = 'login.html';
+    }
+
+    // Sidebar Toggle for Mobile
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarClose = document.getElementById('sidebarClose');
+
+    sidebarToggle.addEventListener('click', () => {
+        sidebar.classList.add('show');
+        overlay.classList.add('show');
+    });
+
+    sidebarClose.addEventListener('click', () => {
+        sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+    });
+
+    overlay.addEventListener('click', () => {
+        sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+    });
+
+    // Close sidebar on nav click (mobile)
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.addEventListener('click', () => {
+            sidebar.classList.remove('show');
+            overlay.classList.remove('show');
+        });
+    });
+
+    async function fetchNotices() {
+        const res = await fetch('/adormas/api/index.php?route=notices', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const notices = await res.json();
+        const container = document.getElementById('noticesList');
+        if (notices.length === 0) {
+            container.innerHTML = '<p class="text-secondary">No notices yet.</p>';
+            return;
+        }
+        container.innerHTML = notices.map(n => `
+            <div class="border-b border-surface-variant pb-3">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h4 class="font-bold">${escapeHtml(n.title)}</h4>
+                        <div class="text-sm text-secondary mt-1">${n.content}</div>
+                        <p class="text-xs text-secondary mt-2">Posted on ${new Date(n.posted_at).toLocaleString()}</p>
+                    </div>
+                    <button onclick="deleteNotice(${n.id})" class="text-error hover:opacity-80">
+                        <span class="material-symbols-outlined">delete</span>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    window.deleteNotice = async (id) => {
+        if (!confirm('Delete this notice?')) return;
+        const res = await fetch(`/adormas/api/index.php?route=notices/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert('Notice deleted');
+            fetchNotices();
+        } else {
+            alert('Error deleting notice');
+        }
+    };
+
+    document.getElementById('createNoticeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('noticeTitle').value;
+        const content = document.getElementById('noticeContent').value;
+
+        const res = await fetch('/adormas/api/index.php?route=notices', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ title, content })
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert('Notice posted');
+            document.getElementById('noticeTitle').value = '';
+            document.getElementById('noticeContent').value = '';
+            fetchNotices();
+        } else {
+            alert('Error: ' + (data.error || 'Unknown'));
+        }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.clear();
+        window.location.href = 'login.html';
+    });
+
+    fetchNotices();
+</script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Export Data - Adormas Admin</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "#f0f7ff",
+                        "surface-container-lowest": "#ffffff",
+                        "on-surface": "#0f172a",
+                        "primary": "#0ea5e9",
+                        "secondary": "#64748b",
+                        "surface-variant": "#e2e8f0",
+                        "error": "#dc2626",
+                        "success": "#10b981"
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+        .sidebar-toggle {
+            @apply fixed top-4 left-4 z-50 p-2 rounded-lg hover:bg-blue-50 bg-white border border-surface-variant;
+            @apply block md:hidden;
+        }
+        .sidebar-toggle.show { @apply block; }
+
+        .sidebar {
+            @apply w-64 bg-white border-r border-surface-variant flex flex-col py-6 px-4 shrink-0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                @apply fixed left-0 top-0 z-40 h-screen shadow-2xl;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            .sidebar.show { transform: translateX(0); }
+        }
+
+        .sidebar-close {
+            @apply hidden md:hidden text-secondary hover:text-primary;
+        }
+        .sidebar-close.show { @apply block; }
+
+        .overlay {
+            @apply hidden fixed inset-0 bg-black/40 z-30;
+        }
+
+        @media (max-width: 768px) {
+            .overlay.show { @apply block; }
+        }
+
+        .sidebar-item {
+            @apply flex items-center gap-3 px-4 py-3 rounded-lg text-secondary;
+            @apply transition-all duration-300 hover:text-primary hover:bg-blue-50;
+        }
+
+        .sidebar-item.active {
+            @apply text-white font-semibold;
+            background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
+        }
+
+        .gradient-bg { background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%); }
+        .card-shadow { @apply shadow-md hover:shadow-xl transition-all duration-300; }
+    </style>
+</head>
+<body class="bg-background text-on-surface">
+
+<div id="overlay" class="overlay"></div>
+
+<button id="sidebarToggle" class="sidebar-toggle hover:bg-blue-50">
+    <span class="material-symbols-outlined text-2xl text-primary">menu</span>
+</button>
+
+<div class="flex">
+    <aside id="sidebar" class="sidebar">
+        <button id="sidebarClose" class="sidebar-close ml-auto mb-4 p-2 hover:bg-blue-50 rounded-lg">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+
+        <div class="mb-8">
+            <div class="flex items-center gap-2 mb-2">
+                <div class="w-10 h-10 rounded-lg gradient-bg flex items-center justify-center flex-shrink-0">
+                    <span class="material-symbols-outlined text-white">admin_panel_settings</span>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black text-primary">Adormas</h1>
+                    <p class="text-xs text-secondary">Admin Panel</p>
+                </div>
+            </div>
+        </div>
+
+        <nav class="flex-1 flex flex-col space-y-2">
+            <a href="admin_dashboard.html" class="sidebar-item">
+                <span class="material-symbols-outlined">dashboard</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="rooms.html" class="sidebar-item">
+                <span class="material-symbols-outlined">bed</span>
+                <span>Rooms</span>
+            </a>
+            <a href="complaints.html" class="sidebar-item">
+                <span class="material-symbols-outlined">chat</span>
+                <span>Complaints</span>
+            </a>
+            <a href="notices.html" class="sidebar-item">
+                <span class="material-symbols-outlined">campaign</span>
+                <span>Notices</span>
+            </a>
+            <a href="export.html" class="sidebar-item active">
+                <span class="material-symbols-outlined">file_download</span>
+                <span>Export</span>
+            </a>
+        </nav>
+
+        <div class="mt-auto pt-4 border-t border-surface-variant">
+            <button id="logoutBtn" class="sidebar-item text-secondary hover:text-error w-full justify-start">
+                <span class="material-symbols-outlined">logout</span>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto p-6 bg-background">
+        <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-2">Export Data</h1>
+            <p class="text-secondary mb-8">Download dormitory management data in various formats.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Residents Export -->
+                <div class="bg-white border border-surface-variant/30 rounded-xl p-6 card-shadow">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="material-symbols-outlined text-primary text-3xl">group</span>
+                        <h3 class="text-lg font-bold">Residents</h3>
+                    </div>
+                    <p class="text-secondary text-sm mb-4">Export all resident information and profiles.</p>
+                    <div class="space-y-2">
+                        <button onclick="exportData('residents', 'csv')" class="w-full bg-primary text-white py-2 px-4 rounded-lg text-sm font-semibold hover:opacity-90 transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> CSV
+                        </button>
+                        <button onclick="exportData('residents', 'json')" class="w-full bg-surface-container-lowest border border-surface-variant text-on-surface py-2 px-4 rounded-lg text-sm font-semibold hover:bg-surface-container-high transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> JSON
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Rooms Export -->
+                <div class="bg-white border border-surface-variant/30 rounded-xl p-6 card-shadow">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="material-symbols-outlined text-primary text-3xl">bed</span>
+                        <h3 class="text-lg font-bold">Rooms</h3>
+                    </div>
+                    <p class="text-secondary text-sm mb-4">Export room inventory and occupancy status.</p>
+                    <div class="space-y-2">
+                        <button onclick="exportData('rooms', 'csv')" class="w-full bg-primary text-white py-2 px-4 rounded-lg text-sm font-semibold hover:opacity-90 transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> CSV
+                        </button>
+                        <button onclick="exportData('rooms', 'json')" class="w-full bg-surface-container-lowest border border-surface-variant text-on-surface py-2 px-4 rounded-lg text-sm font-semibold hover:bg-surface-container-high transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> JSON
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Payments Export -->
+                <div class="bg-white border border-surface-variant/30 rounded-xl p-6 card-shadow">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="material-symbols-outlined text-primary text-3xl">payments</span>
+                        <h3 class="text-lg font-bold">Payments</h3>
+                    </div>
+                    <p class="text-secondary text-sm mb-4">Export payment records and financial reports.</p>
+                    <div class="space-y-2">
+                        <button onclick="exportData('payments', 'csv')" class="w-full bg-primary text-white py-2 px-4 rounded-lg text-sm font-semibold hover:opacity-90 transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> CSV
+                        </button>
+                        <button onclick="exportData('payments', 'json')" class="w-full bg-surface-container-lowest border border-surface-variant text-on-surface py-2 px-4 rounded-lg text-sm font-semibold hover:bg-surface-container-high transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> JSON
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Complaints Export -->
+                <div class="bg-white border border-surface-variant/30 rounded-xl p-6 card-shadow">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="material-symbols-outlined text-primary text-3xl">chat</span>
+                        <h3 class="text-lg font-bold">Complaints</h3>
+                    </div>
+                    <p class="text-secondary text-sm mb-4">Export maintenance complaints and issues.</p>
+                    <div class="space-y-2">
+                        <button onclick="exportData('complaints', 'csv')" class="w-full bg-primary text-white py-2 px-4 rounded-lg text-sm font-semibold hover:opacity-90 transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> CSV
+                        </button>
+                        <button onclick="exportData('complaints', 'json')" class="w-full bg-surface-container-lowest border border-surface-variant text-on-surface py-2 px-4 rounded-lg text-sm font-semibold hover:bg-surface-container-high transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> JSON
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Notices Export -->
+                <div class="bg-white border border-surface-variant/30 rounded-xl p-6 card-shadow">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="material-symbols-outlined text-primary text-3xl">campaign</span>
+                        <h3 class="text-lg font-bold">Notices</h3>
+                    </div>
+                    <p class="text-secondary text-sm mb-4">Export announcements and notices.</p>
+                    <div class="space-y-2">
+                        <button onclick="exportData('notices', 'csv')" class="w-full bg-primary text-white py-2 px-4 rounded-lg text-sm font-semibold hover:opacity-90 transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> CSV
+                        </button>
+                        <button onclick="exportData('notices', 'json')" class="w-full bg-surface-container-lowest border border-surface-variant text-on-surface py-2 px-4 rounded-lg text-sm font-semibold hover:bg-surface-container-high transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> JSON
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Full Report Export -->
+                <div class="bg-white border border-surface-variant/30 rounded-xl p-6 card-shadow">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="material-symbols-outlined text-primary text-3xl">description</span>
+                        <h3 class="text-lg font-bold">Full Report</h3>
+                    </div>
+                    <p class="text-secondary text-sm mb-4">Export complete system report with all data.</p>
+                    <div class="space-y-2">
+                        <button onclick="exportData('all', 'pdf')" class="w-full bg-primary text-white py-2 px-4 rounded-lg text-sm font-semibold hover:opacity-90 transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> PDF
+                        </button>
+                        <button onclick="exportData('all', 'xlsx')" class="w-full bg-surface-container-lowest border border-surface-variant text-on-surface py-2 px-4 rounded-lg text-sm font-semibold hover:bg-surface-container-high transition">
+                            <span class="material-symbols-outlined text-sm align-middle">download</span> XLSX
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-blue-50 border border-primary/30 rounded-xl p-6">
+                <h3 class="font-bold mb-2">Export Status</h3>
+                <p class="text-secondary text-sm">All exports are processed securely and include only authorized data. Exported files are temporary and automatically deleted after 24 hours.</p>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+
+    if (!token || role !== 'admin') {
+        window.location.href = 'login.html';
+    }
+
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarClose = document.getElementById('sidebarClose');
+
+    sidebarToggle.addEventListener('click', () => {
+        sidebar.classList.add('show');
+        overlay.classList.add('show');
+    });
+
+    sidebarClose.addEventListener('click', () => {
+        sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+    });
+
+    overlay.addEventListener('click', () => {
+        sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+    });
+
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.addEventListener('click', () => {
+            sidebar.classList.remove('show');
+            overlay.classList.remove('show');
+        });
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.clear();
+        window.location.href = 'login.html';
+    });
+
+    function exportData(dataType, format) {
+        const fileName = `adormas_${dataType}_${new Date().toISOString().split('T')[0]}.${format}`;
+        alert(`Exporting ${dataType} as ${format.toUpperCase()}...\n\nFile: ${fileName}\n\nNote: In a production environment, this would download the actual file.`);
+    }
+</script>
+</body>
+</html>

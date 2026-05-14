@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Rooms - Adormas</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "#f0f7ff",
+                        "surface-container-lowest": "#ffffff",
+                        "on-surface": "#0f172a",
+                        "primary": "#0ea5e9",
+                        "secondary": "#64748b",
+                        "surface-variant": "#e2e8f0",
+                        "error": "#dc2626",
+                        "success": "#10b981"
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+        /* Sidebar Toggle Button */
+        .sidebar-toggle {
+            @apply fixed top-4 left-4 z-50 p-2 rounded-lg hover:bg-blue-50 bg-white border border-surface-variant;
+            @apply block md:hidden;
+        }
+
+        .sidebar-toggle.show { @apply block; }
+
+        /* Sidebar */
+        .sidebar {
+            @apply w-64 bg-white border-r border-surface-variant flex flex-col py-6 px-4 shrink-0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                @apply fixed left-0 top-0 z-40 h-screen shadow-2xl;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            .sidebar.show { transform: translateX(0); }
+        }
+
+        .sidebar-close {
+            @apply hidden md:hidden text-secondary hover:text-primary;
+        }
+
+        .sidebar-close.show { @apply block; }
+
+        .overlay {
+            @apply hidden fixed inset-0 bg-black/40 z-30;
+        }
+
+        @media (max-width: 768px) {
+            .overlay.show { @apply block; }
+        }
+
+        /* Sidebar Items */
+        .sidebar-item {
+            @apply flex items-center gap-3 px-4 py-3 rounded-lg text-secondary;
+            @apply transition-all duration-300 hover:text-primary hover:bg-blue-50;
+        }
+
+        .sidebar-item.active {
+            @apply text-white font-semibold;
+            background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
+        }
+
+        /* Card & Status Styles */
+        .card-shadow { @apply shadow-md hover:shadow-xl transition-all duration-300 hover:scale-105; }
+        .gradient-bg { background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%); }
+        .status-available { @apply bg-emerald-100 text-emerald-700; }
+        .status-occupied { @apply bg-blue-100 text-blue-700; }
+        .status-maintenance { @apply bg-orange-100 text-orange-700; }
+    </style>
+</head>
+<body class="bg-background text-on-surface">
+
+<!-- Mobile Overlay -->
+<div id="overlay" class="overlay"></div>
+
+<!-- Mobile Sidebar Toggle -->
+<button id="sidebarToggle" class="sidebar-toggle hover:bg-blue-50">
+    <span class="material-symbols-outlined text-2xl text-primary">menu</span>
+</button>
+
+<!-- Layout Container -->
+<div class="flex">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+        <!-- Close Button (Mobile) -->
+        <button id="sidebarClose" class="sidebar-close ml-auto mb-4 p-2 hover:bg-blue-50 rounded-lg">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+
+        <!-- Logo -->
+        <div class="mb-8">
+            <div class="flex items-center gap-2 mb-2">
+                <div class="w-10 h-10 rounded-lg gradient-bg flex items-center justify-center flex-shrink-0">
+                    <span class="material-symbols-outlined text-white">admin_panel_settings</span>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black text-primary">Adormas</h1>
+                    <p class="text-xs text-secondary">Admin Panel</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 flex flex-col space-y-2">
+            <a href="admin_dashboard.html" class="sidebar-item">
+                <span class="material-symbols-outlined">dashboard</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="rooms.html" class="sidebar-item active">
+                <span class="material-symbols-outlined">bed</span>
+                <span>Rooms</span>
+            </a>
+            <a href="complaints.html" class="sidebar-item">
+                <span class="material-symbols-outlined">chat</span>
+                <span>Complaints</span>
+            </a>
+            <a href="notices.html" class="sidebar-item">
+                <span class="material-symbols-outlined">campaign</span>
+                <span>Notices</span>
+            </a>
+            <a href="export.html" class="sidebar-item">
+                <span class="material-symbols-outlined">file_download</span>
+                <span>Export</span>
+            </a>
+        </nav>
+
+        <!-- Logout -->
+        <div class="mt-auto pt-4 border-t border-surface-variant">
+            <button id="logoutBtn" class="sidebar-item text-secondary hover:text-error w-full justify-start">
+                <span class="material-symbols-outlined">logout</span>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto p-6">
+        <header class="flex justify-between items-center h-16 px-6 bg-white border-b border-surface-variant/20 shadow-sm">
+            <h2 class="text-2xl font-bold text-on-surface">Room Management</h2>
+            <button id="addRoomBtn" class="gradient-bg text-white px-4 py-2 rounded-lg font-semibold hover:shadow-lg transition-all flex items-center gap-2">
+                <span class="material-symbols-outlined">add</span>
+                <span>Add Room</span>
+            </button>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-6">
+            <div class="bg-white border border-surface-variant/30 rounded-xl p-6 card-shadow">
+                <h3 class="text-lg font-bold text-on-surface mb-4">All Rooms</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-surface-variant">
+                                <th class="text-left py-3 px-4 text-on-surface font-semibold">Room #</th>
+                                <th class="text-left py-3 px-4 text-on-surface font-semibold">Type</th>
+                                <th class="text-left py-3 px-4 text-on-surface font-semibold">Floor</th>
+                                <th class="text-left py-3 px-4 text-on-surface font-semibold">Capacity</th>
+                                <th class="text-left py-3 px-4 text-on-surface font-semibold">Rent/Month</th>
+                                <th class="text-left py-3 px-4 text-on-surface font-semibold">Status</th>
+                                <th class="text-left py-3 px-4 text-on-surface font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="roomsTable">
+                            <tr><td colspan="7" class="text-center py-6 text-secondary">Loading rooms...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Add/Edit Room Modal -->
+<div id="roomModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-2xl font-bold text-on-surface">Add Room</h3>
+            <button id="closeRoomModal" class="material-symbols-outlined text-secondary hover:text-error transition text-2xl">close</button>
+        </div>
+        <form id="roomForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-semibold text-on-surface mb-2">Room Number</label>
+                <input type="text" id="roomNumber" required class="w-full px-4 py-2 border border-surface-variant rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none bg-blue-50">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-on-surface mb-2">Type</label>
+                <select id="roomType" required class="w-full px-4 py-2 border border-surface-variant rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none bg-blue-50">
+                    <option value="">Select type</option>
+                    <option value="Single">Single</option>
+                    <option value="Double">Double</option>
+                    <option value="Triple">Triple</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-on-surface mb-2">Floor</label>
+                <input type="number" id="roomFloor" required class="w-full px-4 py-2 border border-surface-variant rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none bg-blue-50">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-on-surface mb-2">Capacity</label>
+                <input type="number" id="roomCapacity" required class="w-full px-4 py-2 border border-surface-variant rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none bg-blue-50">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-on-surface mb-2">Rent per Month ($)</label>
+                <input type="number" id="roomRent" required step="0.01" class="w-full px-4 py-2 border border-surface-variant rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none bg-blue-50">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-on-surface mb-2">Status</label>
+                <select id="roomStatus" required class="w-full px-4 py-2 border border-surface-variant rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none bg-blue-50">
+                    <option value="available">Available</option>
+                    <option value="occupied">Occupied</option>
+                    <option value="maintenance">Maintenance</option>
+                </select>
+            </div>
+            <button type="submit" class="w-full gradient-bg text-white py-2 rounded-lg font-semibold hover:shadow-lg transition-all">Save Room</button>
+        </form>
+    </div>
+</div>
+
+<!-- Room Details Modal -->
+<div id="roomDetailsModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-2xl font-bold text-on-surface">Room Details</h3>
+            <button onclick="closeRoomDetailsModal()" class="material-symbols-outlined text-secondary hover:text-error transition text-2xl cursor-pointer">close</button>
+        </div>
+        <div id="roomDetailsContent" class="space-y-4">
+            <div class="p-3 bg-blue-50 rounded-lg border border-primary/30">
+                <p class="text-sm text-secondary">Room Number</p>
+                <p class="font-bold text-lg" id="detailRoomNumber">101</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="p-3 bg-blue-50 rounded-lg border border-primary/30">
+                    <p class="text-sm text-secondary">Type</p>
+                    <p class="font-semibold" id="detailRoomType">Single</p>
+                </div>
+                <div class="p-3 bg-blue-50 rounded-lg border border-primary/30">
+                    <p class="text-sm text-secondary">Floor</p>
+                    <p class="font-semibold" id="detailRoomFloor">1</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="p-3 bg-blue-50 rounded-lg border border-primary/30">
+                    <p class="text-sm text-secondary">Capacity</p>
+                    <p class="font-semibold" id="detailRoomCapacity">1</p>
+                </div>
+                <div class="p-3 bg-blue-50 rounded-lg border border-primary/30">
+                    <p class="text-sm text-secondary">Rent/Month</p>
+                    <p class="font-semibold text-primary" id="detailRoomRent">$500</p>
+                </div>
+            </div>
+            <div class="p-3 bg-blue-50 rounded-lg border border-primary/30">
+                <p class="text-sm text-secondary">Current Status</p>
+                <p class="font-semibold text-lg" id="detailRoomStatus">Available</p>
+            </div>
+            <div id="residentInfo" class="hidden p-3 bg-green-50 rounded-lg border border-success/30">
+                <p class="text-sm text-secondary">Occupied by</p>
+                <p class="font-semibold" id="detailResidentName">-</p>
+                <p class="text-xs text-secondary" id="detailResidentId">-</p>
+            </div>
+            <div class="border-t pt-4">
+                <p class="text-sm font-semibold mb-2">Change Status:</p>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="quickChangeStatus('available')" class="py-2 px-3 bg-success/10 border border-success text-success rounded-lg text-sm font-semibold hover:bg-success/20 transition">
+                        Available
+                    </button>
+                    <button onclick="quickChangeStatus('occupied')" class="py-2 px-3 bg-primary/10 border border-primary text-primary rounded-lg text-sm font-semibold hover:bg-primary/20 transition">
+                        Occupied
+                    </button>
+                    <button onclick="quickChangeStatus('maintenance')" class="py-2 px-3 bg-error/10 border border-error text-error rounded-lg text-sm font-semibold hover:bg-error/20 transition">
+                        Maintenance
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+
+    if (!token || role !== 'admin') {
+        window.location.href = 'login.html';
+    }
+
+    // Sidebar Toggle for Mobile
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarClose = document.getElementById('sidebarClose');
+
+    sidebarToggle.addEventListener('click', () => {
+        sidebar.classList.add('show');
+        overlay.classList.add('show');
+    });
+
+    sidebarClose.addEventListener('click', () => {
+        sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+    });
+
+    overlay.addEventListener('click', () => {
+        sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+    });
+
+    // Close sidebar on nav click (mobile)
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.addEventListener('click', () => {
+            sidebar.classList.remove('show');
+            overlay.classList.remove('show');
+        });
+    });
+
+    let allRooms = [];
+    let currentEditingRoom = null;
+
+    async function loadRooms() {
+        try {
+            const res = await fetch('/adormas/api/index.php?route=rooms', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            allRooms = await res.json();
+            renderRoomsTable();
+        } catch (err) {
+            console.error('Failed to load rooms:', err);
+            alert('Error loading rooms');
+        }
+    }
+
+    function renderRoomsTable() {
+        const tbody = document.getElementById('roomsTable');
+        if (!allRooms.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-secondary">No rooms found</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = allRooms.map(room => {
+            let statusClass = 'status-available';
+            if (room.status === 'occupied') statusClass = 'status-occupied';
+            if (room.status === 'maintenance') statusClass = 'status-maintenance';
+
+            return `
+                <tr class="border-b border-surface-variant hover:bg-blue-50">
+                    <td class="py-3 px-4 font-semibold">${room.room_number}</td>
+                    <td class="py-3 px-4">${room.type}</td>
+                    <td class="py-3 px-4">${room.floor}</td>
+                    <td class="py-3 px-4">${room.capacity}</td>
+                    <td class="py-3 px-4">$${room.rent_per_month}</td>
+                    <td class="py-3 px-4"><span class="px-3 py-1 rounded-full text-xs font-bold ${statusClass}">${room.status.toUpperCase()}</span></td>
+                    <td class="py-3 px-4 space-x-2 flex gap-1">
+                        <button onclick="changeRoomStatus(${room.id}, 'available')" class="text-success hover:text-success/80 text-sm" title="Mark Available">
+                            <span class="material-symbols-outlined text-lg">check_circle</span>
+                        </button>
+                        <button onclick="changeRoomStatus(${room.id}, 'occupied')" class="text-primary hover:text-primary/80 text-sm" title="Mark Occupied">
+                            <span class="material-symbols-outlined text-lg">person</span>
+                        </button>
+                        <button onclick="changeRoomStatus(${room.id}, 'maintenance')" class="text-error hover:text-error/80 text-sm" title="Mark Maintenance">
+                            <span class="material-symbols-outlined text-lg">handyman</span>
+                        </button>
+                        <button onclick="editRoom(${room.id})" class="text-secondary hover:text-primary text-sm" title="View Details">
+                            <span class="material-symbols-outlined text-lg">edit</span>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    window.changeRoomStatus = async (roomId, newStatus) => {
+        try {
+            const res = await fetch(`/adormas/api/index.php?route=rooms/${roomId}/status`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ status: newStatus })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert(`Room status changed to ${newStatus}`);
+                loadRooms();
+            } else {
+                alert('Error updating room status: ' + (data.error || 'Unknown error'));
+            }
+        } catch (err) {
+            console.error('Error:', err);
+            alert('Failed to update room status');
+        }
+    };
+
+    window.editRoom = (roomId) => {
+        currentEditingRoom = allRooms.find(r => r.id === roomId);
+        if (!currentEditingRoom) return;
+
+        document.getElementById('detailRoomNumber').textContent = currentEditingRoom.room_number;
+        document.getElementById('detailRoomType').textContent = currentEditingRoom.type;
+        document.getElementById('detailRoomFloor').textContent = currentEditingRoom.floor;
+        document.getElementById('detailRoomCapacity').textContent = currentEditingRoom.capacity;
+        document.getElementById('detailRoomRent').textContent = '$' + currentEditingRoom.rent_per_month;
+        document.getElementById('detailRoomStatus').textContent = currentEditingRoom.status.toUpperCase();
+
+        if (currentEditingRoom.status === 'occupied' && currentEditingRoom.resident) {
+            document.getElementById('residentInfo').classList.remove('hidden');
+            document.getElementById('detailResidentName').textContent = currentEditingRoom.resident.full_name || 'Unknown';
+            document.getElementById('detailResidentId').textContent = currentEditingRoom.resident.student_id || 'N/A';
+        } else {
+            document.getElementById('residentInfo').classList.add('hidden');
+        }
+
+        document.getElementById('roomDetailsModal').classList.remove('hidden');
+        document.getElementById('roomDetailsModal').classList.add('flex');
+    };
+
+    window.closeRoomDetailsModal = () => {
+        document.getElementById('roomDetailsModal').classList.add('hidden');
+        document.getElementById('roomDetailsModal').classList.remove('flex');
+    };
+
+    window.quickChangeStatus = async (newStatus) => {
+        if (!currentEditingRoom) return;
+        await changeRoomStatus(currentEditingRoom.id, newStatus);
+        closeRoomDetailsModal();
+    };
+
+    document.getElementById('addRoomBtn').addEventListener('click', () => {
+        document.getElementById('roomForm').reset();
+        document.getElementById('roomModal').classList.remove('hidden');
+        document.getElementById('roomModal').classList.add('flex');
+    });
+
+    document.getElementById('closeRoomModal').addEventListener('click', () => {
+        document.getElementById('roomModal').classList.add('hidden');
+        document.getElementById('roomModal').classList.remove('flex');
+    });
+
+    document.getElementById('roomModal').addEventListener('click', (e) => {
+        if (e.target.id === 'roomModal') {
+            document.getElementById('roomModal').classList.add('hidden');
+            document.getElementById('roomModal').classList.remove('flex');
+        }
+    });
+
+    document.getElementById('roomDetailsModal').addEventListener('click', (e) => {
+        if (e.target.id === 'roomDetailsModal') {
+            closeRoomDetailsModal();
+        }
+    });
+
+    document.getElementById('roomForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        // Since there's no add room API, we'll show a message
+        alert('Room management API not implemented in backend yet. Please implement room creation endpoint.');
+        document.getElementById('roomModal').classList.add('hidden');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.clear();
+        window.location.href = 'login.html';
+    });
+
+    loadRooms();
+</script>
+</body>
+</html>

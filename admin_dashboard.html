@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Adormas</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    </style>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "#f0f7ff",
+                        "surface-container-lowest": "#ffffff",
+                        "on-surface": "#0f172a",
+                        "primary": "#0ea5e9",
+                        "secondary": "#64748b",
+                        "surface-variant": "#e2e8f0",
+                        "error": "#dc2626",
+                        "success": "#10b981"
+                    },
+                    animation: {
+                        slideIn: "slideIn 0.3s ease-out",
+                        fadeIn: "fadeIn 0.3s ease-in"
+                    },
+                    keyframes: {
+                        slideIn: { "0%": { transform: "translateX(-10px)", opacity: "0" }, "100%": { transform: "translateX(0)", opacity: "1" } },
+                        fadeIn: { "0%": { opacity: "0" }, "100%": { opacity: "1" } }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { @apply font-sans; }
+        .sidebar-item { @apply flex items-center gap-3 p-3 rounded-lg transition-all duration-300 hover:bg-blue-50; }
+        .sidebar-item.active { @apply gradient-bg text-white border-r-4 border-white; }
+        .card-shadow { @apply shadow-md hover:shadow-xl transition-all duration-300 hover:scale-105; }
+        .gradient-bg { background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%); }
+        .status-available { @apply bg-emerald-100 text-emerald-700; }
+        .status-occupied { @apply bg-blue-100 text-blue-700; }
+        .status-maintenance { @apply bg-orange-100 text-orange-700; }
+    </style>
+</head>
+<body class="bg-background text-on-surface">
+<div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside class="h-screen w-64 border-r border-surface-variant bg-white flex flex-col py-6 px-4 shrink-0 shadow-lg">
+        <div class="mb-8">
+            <div class="flex items-center gap-2 mb-2">
+                <div class="w-10 h-10 rounded-lg gradient-bg flex items-center justify-center">
+                    <span class="material-symbols-outlined text-white">admin_panel_settings</span>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black text-primary">Adormas</h1>
+                    <p class="text-xs text-secondary">Admin Panel</p>
+                </div>
+            </div>
+        </div>
+        <nav class="flex-1 space-y-2">
+            <a href="admin_dashboard.html" class="sidebar-item active gradient-bg text-white rounded-lg border-r-4 border-white">
+                <span class="material-symbols-outlined">dashboard</span>
+                <span class="font-semibold">Dashboard</span>
+            </a>
+            <a href="rooms.html" class="sidebar-item text-secondary hover:text-primary">
+                <span class="material-symbols-outlined">bed</span>
+                <span>Rooms</span>
+            </a>
+            <a href="complaints.html" class="sidebar-item text-secondary hover:text-primary">
+                <span class="material-symbols-outlined">chat</span>
+                <span>Complaints</span>
+            </a>
+            <a href="notices.html" class="sidebar-item text-secondary hover:text-primary">
+                <span class="material-symbols-outlined">campaign</span>
+                <span>Notices</span>
+            </a>
+            <a href="export.html" class="sidebar-item text-secondary hover:text-primary">
+                <span class="material-symbols-outlined">file_download</span>
+                <span>Export</span>
+            </a>
+        </nav>
+        <div class="mt-auto pt-4 border-t border-surface-variant">
+            <button id="logoutBtn" class="sidebar-item text-secondary hover:text-error w-full justify-start">
+                <span class="material-symbols-outlined">logout</span>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 bg-background overflow-hidden">
+        <!-- Top Bar with Notification Bell -->
+        <header class="flex justify-between items-center h-16 px-6 w-full bg-white border-b border-surface-variant/20 shadow-sm">
+            <div class="w-1/2">
+                <div class="relative max-w-md">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary">search</span>
+                    <input type="text" id="searchInput" placeholder="Search rooms..." class="w-full bg-blue-50 border border-surface-variant rounded-lg pl-10 pr-4 py-2 focus:ring-2 focus:ring-primary/30 focus:border-primary text-sm transition outline-none">
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <!-- Notification Bell -->
+                <button id="notificationBell" class="relative p-2 hover:bg-blue-50 rounded-lg transition">
+                    <span class="material-symbols-outlined text-secondary hover:text-primary transition">notifications</span>
+                    <span id="pendingBadge" class="absolute -top-1 -right-1 bg-error text-white text-xs rounded-full w-5 h-5 flex items-center justify-center hidden font-bold">0</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span class="text-sm text-secondary">Admin</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Content (room grid & side panel) -->
+        <div class="flex-1 overflow-y-auto p-6">
+            <div class="flex justify-between items-end mb-6">
+                <div>
+                    <h2 class="text-3xl font-bold text-on-surface">Room Inventory</h2>
+                    <p class="text-secondary mt-2">Manage dormitory occupancy and maintenance</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-12 gap-6 items-start">
+                <!-- Room Grid -->
+                <div class="col-span-12 lg:col-span-8 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex gap-6">
+                            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500"></span><span class="text-sm text-secondary">Available</span></div>
+                            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-primary"></span><span class="text-sm text-secondary">Occupied</span></div>
+                            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-orange-500"></span><span class="text-sm text-secondary">Maintenance</span></div>
+                        </div>
+                    </div>
+                    <div id="roomsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                        <div class="col-span-full text-center py-10 text-secondary">Loading rooms...</div>
+                    </div>
+                </div>
+
+                <!-- Side Panel: Room Details -->
+                <div id="sidePanel" class="col-span-12 lg:col-span-4 bg-white border border-surface-variant/30 rounded-xl p-6 flex flex-col gap-4 sticky top-0 shadow-lg">
+                    <div class="text-center text-secondary py-8">
+                        <span class="material-symbols-outlined text-5xl text-primary/30">meeting_room</span>
+                        <p class="mt-4 font-medium">Select a room to view details</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal for Pending Payment Requests -->
+<div id="paymentModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto shadow-2xl">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-2xl font-bold text-on-surface">Pending Payment Approvals</h3>
+            <button id="closeModalBtn" class="material-symbols-outlined text-secondary hover:text-error transition text-2xl">close</button>
+        </div>
+        <div id="pendingRequestsList" class="space-y-4">
+            <p class="text-secondary">Loading...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+
+    if (!token || role !== 'admin') {
+        window.location.href = 'login.html';
+    }
+
+    let allRooms = [];
+    let currentSelectedRoom = null;
+
+    async function loadRooms() {
+        const res = await fetch('/adormas/api/index.php?route=rooms', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const rooms = await res.json();
+        allRooms = rooms;
+        renderRooms(rooms);
+    }
+
+    function renderRooms(rooms) {
+        const grid = document.getElementById('roomsGrid');
+        if (!rooms.length) {
+            grid.innerHTML = '<div class="col-span-full text-center py-10 text-secondary">No rooms found.</div>';
+            return;
+        }
+        grid.innerHTML = rooms.map(room => {
+            let statusClass = '', statusText = '';
+            if (room.status === 'available') {
+                statusClass = 'status-available';
+                statusText = 'AVAILABLE';
+            } else if (room.status === 'occupied') {
+                statusClass = 'status-occupied';
+                statusText = 'OCCUPIED';
+            } else {
+                statusClass = 'status-maintenance';
+                statusText = 'MAINTENANCE';
+            }
+            return `
+                <div class="bg-white border border-surface-variant/30 p-4 rounded-lg card-shadow cursor-pointer hover:border-primary transition-all" onclick="selectRoom(${room.id})">
+                    <div class="flex justify-between items-start mb-3">
+                        <span class="font-bold text-lg text-on-surface">Room ${room.room_number}</span>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${statusClass}">
+                            ${statusText}
+                        </span>
+                    </div>
+                    <div class="text-sm text-secondary">${room.type} · Floor ${room.floor}</div>
+                    <div class="text-primary font-semibold mt-2">$${room.rent_per_month}/mo</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function loadUnassignedResidents() {
+        const res = await fetch('/adormas/api/index.php?route=rooms/unassigned-residents', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        return await res.json();
+    }
+
+    async function assignResident(roomId, residentId) {
+        const res = await fetch('/adormas/api/index.php?route=rooms/assign', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ resident_id: residentId, room_id: roomId })
+        });
+        return await res.json();
+    }
+
+    async function selectRoom(roomId) {
+        currentSelectedRoom = allRooms.find(r => r.id === roomId);
+        if (!currentSelectedRoom) return;
+        
+        document.getElementById('sidePanel').innerHTML = '<div class="text-center text-secondary py-10">Loading resident info...</div>';
+        
+        const res = await fetch(`/adormas/api/index.php?route=rooms/resident&room_id=${roomId}&token=${token}`);
+        const resident = await res.json();
+        
+        const room = currentSelectedRoom;
+        let panelHtml = `
+            <div class="flex justify-between items-start">
+                <div>
+                    <span class="text-label-sm text-secondary uppercase tracking-widest">Selected Unit</span>
+                    <h3 class="font-h2 text-h2 mt-xs">Room ${room.room_number}</h3>
+                </div>
+                <button class="material-symbols-outlined text-secondary hover:text-primary" onclick="deselectRoom()">close</button>
+            </div>
+            <div class="space-y-md">
+                <div class="p-md bg-background rounded-lg border border-surface-variant">
+                    <p class="text-label-sm text-secondary">Type</p>
+                    <p class="font-label-md">${room.type} (Capacity: ${room.capacity})</p>
+                    <p class="text-label-sm text-secondary mt-2">Rent</p>
+                    <p class="font-label-md">$${room.rent_per_month} / month</p>
+                    <p class="text-label-sm text-secondary mt-2">Status</p>
+                    <p class="font-label-md capitalize">${room.status}</p>
+                </div>
+        `;
+        
+        if (resident) {
+            panelHtml += `
+                <div class="p-md bg-background rounded-lg border border-surface-variant">
+                    <p class="text-label-sm text-secondary">Current Resident</p>
+                    <div class="flex items-center gap-md mt-2">
+                        <div class="w-10 h-10 bg-primary-container rounded-full flex items-center justify-center">
+                            <span class="material-symbols-outlined text-on-primary">person</span>
+                        </div>
+                        <div>
+                            <p class="font-label-md">${resident.full_name}</p>
+                            <p class="text-body-sm text-secondary">${resident.student_id}</p>
+                            <p class="text-body-sm text-secondary">${resident.email}</p>
+                        </div>
+                    </div>
+                    <p class="text-label-sm text-secondary mt-2">Assigned since</p>
+                    <p class="text-body-sm">${resident.assigned_date || 'N/A'}</p>
+                </div>
+            `;
+        } else if (room.status === 'available') {
+            // Fetch unassigned residents and show a dropdown
+            const unassigned = await loadUnassignedResidents();
+            if (unassigned.length === 0) {
+                panelHtml += `<div class="p-md bg-background rounded-lg border border-surface-variant text-center"><p>No unassigned residents</p></div>`;
+            } else {
+                panelHtml += `
+                    <div class="p-md bg-background rounded-lg border border-surface-variant">
+                        <p class="font-label-md mb-2">Assign Resident:</p>
+                        <select id="residentSelect" class="w-full p-2 border rounded mb-2">
+                            <option value="">Select...</option>
+                            ${unassigned.map(r => `<option value="${r.id}">${r.full_name} (${r.student_id})</option>`).join('')}
+                        </select>
+                        <button onclick="doAssign()" class="bg-primary text-white px-4 py-2 rounded-lg w-full">Assign</button>
+                    </div>
+                `;
+            }
+        } else if (room.status === 'maintenance') {
+            panelHtml += `<div class="p-md bg-background rounded-lg border border-surface-variant text-center"><span class="material-symbols-outlined text-4xl text-error">handyman</span><p>Under maintenance</p></div>`;
+        }
+        
+        panelHtml += `</div>`;
+        document.getElementById('sidePanel').innerHTML = panelHtml;
+    }
+    
+    window.doAssign = async () => {
+        const residentId = document.getElementById('residentSelect').value;
+        if (!residentId || !currentSelectedRoom) return;
+        const result = await assignResident(currentSelectedRoom.id, residentId);
+        if (result.success) {
+            alert('Room assigned');
+            loadRooms();
+            deselectRoom();
+            selectRoom(currentSelectedRoom.id);
+        } else {
+            alert('Error: ' + (result.error || 'Assignment failed'));
+        }
+    };
+    
+    function deselectRoom() {
+        currentSelectedRoom = null;
+        document.getElementById('sidePanel').innerHTML = `
+            <div class="text-center text-secondary py-10">
+                <span class="material-symbols-outlined text-5xl">meeting_room</span>
+                <p class="mt-2">Select a room to view details</p>
+            </div>
+        `;
+    }
+    
+    // Search
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+        const term = e.target.value.toLowerCase();
+        const filtered = allRooms.filter(room => 
+            room.room_number.includes(term) || 
+            room.type.includes(term) ||
+            room.status.includes(term)
+        );
+        renderRooms(filtered);
+    });
+    
+    // ------------- Payment Request Handling -------------
+    async function fetchPendingCount() {
+        const res = await fetch('/adormas/api/index.php?route=payment/pending', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const requests = await res.json();
+        const count = requests.length;
+        const badge = document.getElementById('pendingBadge');
+        if (count > 0) {
+            badge.innerText = count;
+            badge.classList.remove('hidden');
+        } else {
+            badge.classList.add('hidden');
+        }
+        return requests;
+    }
+    
+    async function loadPendingModal() {
+        const res = await fetch('/adormas/api/index.php?route=payment/pending', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const requests = await res.json();
+        const container = document.getElementById('pendingRequestsList');
+        if (requests.length === 0) {
+            container.innerHTML = '<p class="text-secondary">No pending requests.</p>';
+            return;
+        }
+        container.innerHTML = requests.map(req => `
+            <div class="border border-surface-variant rounded-lg p-4">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p><strong>${req.resident_name}</strong> (${req.student_id})</p>
+                        <p>Room ${req.room_number} · ${req.months} month(s) · $${req.amount}</p>
+                        <p class="text-sm text-secondary">Submitted: ${new Date(req.created_at).toLocaleString()}</p>
+                        <a href="/${req.screenshot_path}" target="_blank" class="text-primary underline text-sm">View Screenshot</a>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="approveRequest(${req.id})" class="bg-green-600 text-white px-3 py-1 rounded text-sm">Approve</button>
+                        <button onclick="rejectRequest(${req.id})" class="bg-red-600 text-white px-3 py-1 rounded text-sm">Reject</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    window.approveRequest = async (id) => {
+        if (!confirm('Approve this payment request?')) return;
+        const res = await fetch(`/adormas/api/index.php?route=payment/request/${id}/approve`, {
+            method: 'PUT',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert('Payment approved. Receipt: ' + data.receipt);
+            fetchPendingCount();
+            loadPendingModal();
+        } else {
+            alert('Error: ' + (data.error || 'Unknown'));
+        }
+    };
+    
+    window.rejectRequest = async (id) => {
+        const reason = prompt('Reason for rejection (optional):');
+        const res = await fetch(`/adormas/api/index.php?route=payment/request/${id}/reject`, {
+            method: 'PUT',
+            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ admin_notes: reason || '' })
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert('Payment request rejected.');
+            fetchPendingCount();
+            loadPendingModal();
+        } else {
+            alert('Error: ' + (data.error || 'Unknown'));
+        }
+    };
+    
+    // Notification bell click: show modal
+    document.getElementById('notificationBell').addEventListener('click', async () => {
+        await loadPendingModal();
+        document.getElementById('paymentModal').classList.remove('hidden');
+        document.getElementById('paymentModal').classList.add('flex');
+    });
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+        document.getElementById('paymentModal').classList.add('hidden');
+        document.getElementById('paymentModal').classList.remove('flex');
+    });
+    // Close modal when clicking outside
+    document.getElementById('paymentModal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('paymentModal')) {
+            document.getElementById('paymentModal').classList.add('hidden');
+            document.getElementById('paymentModal').classList.remove('flex');
+        }
+    });
+    
+    // Periodic refresh of badge (every 30 seconds)
+    fetchPendingCount();
+    setInterval(fetchPendingCount, 30000);
+    
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.clear();
+        window.location.href = 'login.html';
+    });
+    
+    loadRooms();
+</script>
+</body>
+</html>

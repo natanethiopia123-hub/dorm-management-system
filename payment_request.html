@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Pay Rent - Adormas</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Inter', sans-serif; }</style>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "#f0f7ff",
+                        "surface-container-lowest": "#ffffff",
+                        "on-surface": "#0f172a",
+                        "primary": "#0ea5e9",
+                        "secondary": "#64748b",
+                        "error": "#dc2626",
+                        "surface-variant": "#e2e8f0",
+                        "success": "#10b981"
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+        /* Sidebar Toggle Button */
+        .sidebar-toggle {
+            @apply fixed top-4 left-4 z-50 p-2 rounded-lg hover:bg-blue-50 bg-white border border-surface-variant;
+            @apply md:hidden;
+        }
+
+        .sidebar-toggle.show { @apply block; }
+
+        /* Sidebar */
+        .sidebar {
+            @apply w-64 bg-white border-r border-surface-variant flex flex-col py-6 px-4 shrink-0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                @apply fixed left-0 top-0 z-40 h-screen shadow-2xl;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            .sidebar.show { transform: translateX(0); }
+        }
+
+        .sidebar-close {
+            @apply hidden md:hidden text-secondary hover:text-primary;
+        }
+
+        .sidebar-close.show { @apply block; }
+
+        .overlay {
+            @apply hidden fixed inset-0 bg-black/40 z-30;
+        }
+
+        @media (max-width: 768px) {
+            .overlay.show { @apply block; }
+        }
+
+        /* Sidebar Items */
+        .sidebar-item {
+            @apply flex items-center gap-3 px-4 py-3 rounded-lg text-secondary;
+            @apply transition-all duration-300 hover:text-primary hover:bg-blue-50;
+        }
+
+        .sidebar-item.active {
+            @apply text-white font-semibold;
+            background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
+        }
+
+        /* Card & Status Styles */
+        .card-shadow { @apply shadow-md hover:shadow-xl transition-all duration-300 hover:scale-105; }
+        .gradient-bg { background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%); }
+    </style>
+</head>
+<body class="bg-background text-on-surface">
+
+<!-- Mobile Overlay -->
+<div id="overlay" class="overlay"></div>
+
+<!-- Mobile Sidebar Toggle -->
+<button id="sidebarToggle" class="sidebar-toggle hover:bg-blue-50">
+    <span class="material-symbols-outlined text-2xl text-primary">menu</span>
+</button>
+
+<!-- Layout Container -->
+<div class="flex">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+        <!-- Close Button (Mobile) -->
+        <button id="sidebarClose" class="sidebar-close ml-auto mb-4 p-2 hover:bg-blue-50 rounded-lg">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+
+        <!-- Logo -->
+        <div class="mb-8">
+            <div class="flex items-center gap-2 mb-2">
+                <div class="w-10 h-10 rounded-lg gradient-bg flex items-center justify-center flex-shrink-0">
+                    <span class="material-symbols-outlined text-white">home</span>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black text-primary">Adormas</h1>
+                    <p class="text-xs text-secondary">Resident Portal</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 flex flex-col space-y-2">
+            <a href="resident_dashboard.html" class="sidebar-item">
+                <span class="material-symbols-outlined">dashboard</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="payment_request.html" class="sidebar-item active">
+                <span class="material-symbols-outlined">payments</span>
+                <span>Pay Rent</span>
+            </a>
+            <a href="complaints.html" class="sidebar-item">
+                <span class="material-symbols-outlined">chat</span>
+                <span>Complaints</span>
+            </a>
+        </nav>
+
+        <!-- Logout -->
+        <div class="mt-auto pt-4 border-t border-surface-variant">
+            <button id="logoutBtn" class="sidebar-item text-secondary hover:text-error w-full justify-start">
+                <span class="material-symbols-outlined">logout</span>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto p-6 bg-background">
+        <div class="max-w-3xl mx-auto">
+            <h2 class="text-3xl font-bold text-on-surface mb-8">Request Rent Payment</h2>
+
+            <!-- Current Room & Rent Info -->
+            <div id="roomInfo" class="bg-white border border-surface-variant/30 rounded-xl p-6 mb-6 card-shadow">
+                <p class="text-secondary">Loading room information...</p>
+            </div>
+
+            <!-- Payment Request Form -->
+            <div class="bg-white border border-surface-variant/30 rounded-xl p-6 mb-6 card-shadow">
+                <form id="paymentForm" enctype="multipart/form-data">
+                    <div class="mb-5">
+                        <label class="block text-sm font-semibold text-on-surface mb-2">Number of Months (1–12)</label>
+                        <input type="number" id="months" min="1" max="12" required
+                               class="w-full px-4 py-3 border border-surface-variant rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition bg-blue-50">
+                    </div>
+                    <div class="mb-5">
+                        <label class="block text-sm font-semibold text-on-surface mb-2">Total Amount</label>
+                        <div id="totalAmount" class="text-3xl font-bold text-primary">$0.00</div>
+                    </div>
+                    <div class="mb-5">
+                        <label class="block text-sm font-semibold text-on-surface mb-2">Upload Payment Screenshot</label>
+                        <input type="file" id="screenshot" accept="image/*" required
+                               class="w-full border border-surface-variant rounded-lg p-3 bg-blue-50 focus:ring-2 focus:ring-primary/30 outline-none transition">
+                        <p class="text-xs text-secondary mt-2">Upload clear screenshot showing amount, date, and reference.</p>
+                    </div>
+                    <button type="submit" class="gradient-bg text-white px-6 py-3 rounded-lg font-semibold hover:shadow-lg transition-all w-full">Submit Payment Request</button>
+                </form>
+            </div>
+
+            <!-- My Payment Requests History -->
+            <div class="bg-white border border-surface-variant/30 rounded-xl p-6 card-shadow">
+                <h3 class="text-lg font-bold text-on-surface mb-4">My Payment Requests</h3>
+                <div id="requestsList" class="space-y-3">
+                    <p class="text-secondary">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const closeBtn = document.getElementById('closeBtn');
+
+    sidebarToggle?.addEventListener('click', () => {
+        sidebar.classList.toggle('hidden');
+    });
+
+    closeBtn?.addEventListener('click', () => {
+        sidebar.classList.add('hidden');
+    });
+
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.addEventListener('click', () => {
+            if (window.innerWidth < 768) {
+                sidebar.classList.add('hidden');
+            }
+        });
+    });
+
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+    if (!token || role !== 'resident') {
+        window.location.href = 'login.html';
+    }
+
+    let currentRentPerMonth = 0;
+
+    async function loadRoomInfo() {
+        const res = await fetch('/adormas/api/index.php?route=resident/profile', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const profile = await res.json();
+        if (profile.current_room) {
+            currentRentPerMonth = parseFloat(profile.current_room.rent_per_month);
+            document.getElementById('roomInfo').innerHTML = `
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-lg gradient-bg flex items-center justify-center flex-shrink-0">
+                        <span class="material-symbols-outlined text-white text-xl">bed</span>
+                    </div>
+                    <div>
+                        <p class="text-sm text-secondary">Current Room</p>
+                        <p class="font-bold text-lg text-on-surface">Room ${profile.current_room.room_number}</p>
+                        <p class="text-sm text-secondary">${profile.current_room.type} · Rent: $${profile.current_room.rent_per_month}/month</p>
+                    </div>
+                </div>
+            `;
+        } else {
+            document.getElementById('roomInfo').innerHTML = `<p class="text-error font-semibold">No room assigned yet. Contact admin.</p>`;
+            document.getElementById('paymentForm').style.display = 'none';
+        }
+    }
+
+    document.getElementById('months').addEventListener('input', function() {
+        const months = parseInt(this.value) || 0;
+        const total = currentRentPerMonth * months;
+        document.getElementById('totalAmount').innerText = `$${total.toFixed(2)}`;
+    });
+
+    document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const months = document.getElementById('months').value;
+        const fileInput = document.getElementById('screenshot');
+        if (!months || months < 1 || months > 12) {
+            alert('Please select 1–12 months');
+            return;
+        }
+        if (!fileInput.files.length) {
+            alert('Please upload a screenshot');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('months', months);
+        formData.append('screenshot', fileInput.files[0]);
+
+        const res = await fetch('/adormas/api/index.php?route=payment/request', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token },
+            body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert('Request submitted. Admin will review.');
+            document.getElementById('paymentForm').reset();
+            document.getElementById('totalAmount').innerText = '$0.00';
+            loadMyRequests();
+        } else {
+            alert('Error: ' + (data.error || 'Unknown'));
+        }
+    });
+
+    async function loadMyRequests() {
+        const res = await fetch('/adormas/api/index.php?route=payment/my-requests', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const requests = await res.json();
+        const container = document.getElementById('requestsList');
+        if (requests.length === 0) {
+            container.innerHTML = '<p class="text-secondary">No payment requests yet.</p>';
+            return;
+        }
+        container.innerHTML = requests.map(req => {
+            let statusClass = 'bg-yellow-100 text-yellow-800';
+            if (req.status === 'approved') statusClass = 'bg-emerald-100 text-emerald-800';
+            if (req.status === 'rejected') statusClass = 'bg-red-100 text-red-800';
+            return `
+                <div class="border-b border-surface-variant pb-4 last:border-b-0">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-semibold text-on-surface">Room ${req.room_number} · ${req.months} month(s) · $${req.amount}</p>
+                            <p class="text-sm text-secondary mt-1">Submitted on ${new Date(req.created_at).toLocaleString()}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${statusClass}">${req.status.toUpperCase()}</span>
+                    </div>
+                    ${req.admin_notes ? `<p class="text-sm text-error mt-2">Rejection reason: ${req.admin_notes}</p>` : ''}
+                </div>
+            `;
+        }).join('');
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.clear();
+        window.location.href = 'login.html';
+    });
+
+    loadRoomInfo();
+    loadMyRequests();
+</script>
+</body>
+</html>

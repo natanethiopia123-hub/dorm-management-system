@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resident Dashboard - Adormas</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "#f0f7ff",
+                        "surface-container-lowest": "#ffffff",
+                        "on-surface": "#0f172a",
+                        "primary": "#0ea5e9",
+                        "secondary": "#64748b",
+                        "surface-variant": "#e2e8f0",
+                        "error": "#dc2626",
+                        "success": "#10b981"
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+        /* Sidebar Toggle Button */
+        .sidebar-toggle {
+            @apply fixed top-4 left-4 z-50 p-2 rounded-lg hover:bg-blue-50 bg-white border border-surface-variant;
+            @apply block md:hidden;
+        }
+
+        .sidebar-toggle.show { @apply block; }
+
+        /* Sidebar */
+        .sidebar {
+            @apply w-64 bg-white border-r border-surface-variant flex flex-col py-6 px-4 shrink-0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                @apply fixed left-0 top-0 z-40 h-screen shadow-2xl;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            .sidebar.show { transform: translateX(0); }
+        }
+
+        .sidebar-close {
+            @apply hidden md:hidden text-secondary hover:text-primary;
+        }
+
+        .sidebar-close.show { @apply block; }
+
+        .overlay {
+            @apply hidden fixed inset-0 bg-black/40 z-30;
+        }
+
+        @media (max-width: 768px) {
+            .overlay.show { @apply block; }
+        }
+
+        /* Sidebar Items */
+        .sidebar-item {
+            @apply flex items-center gap-3 px-4 py-3 rounded-lg text-secondary;
+            @apply transition-all duration-300 hover:text-primary hover:bg-blue-50;
+        }
+
+        .sidebar-item.active {
+            @apply text-white font-semibold;
+            background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
+        }
+
+        .gradient-bg { background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%); }
+    </style>
+</head>
+<body class="bg-background text-on-surface">
+
+<!-- Mobile Overlay -->
+<div id="overlay" class="overlay"></div>
+
+<!-- Mobile Sidebar Toggle -->
+<button id="sidebarToggle" class="sidebar-toggle hover:bg-surface-container-high">
+    <span class="material-symbols-outlined text-2xl text-primary">menu</span>
+</button>
+
+<!-- Layout Container -->
+<div class="flex">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+        <!-- Close Button (Mobile) -->
+        <button id="sidebarClose" class="sidebar-close ml-auto mb-4 p-2 hover:bg-surface-container rounded-lg">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+
+        <!-- Logo -->
+        <div class="mb-8">
+            <h1 class="text-xl font-black text-primary">Adormas</h1>
+            <p class="text-sm text-secondary">Resident Portal</p>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 flex flex-col space-y-2">
+            <a href="resident_dashboard.html" class="sidebar-item active">
+                <span class="material-symbols-outlined">dashboard</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="payment_request.html" class="sidebar-item">
+                <span class="material-symbols-outlined">payments</span>
+                <span>Pay Rent</span>
+            </a>
+            <a href="complaints.html" class="sidebar-item">
+                <span class="material-symbols-outlined">chat</span>
+                <span>Complaints</span>
+            </a>
+        </nav>
+
+        <!-- Logout -->
+        <div class="mt-auto pt-4 border-t border-surface-variant">
+            <button id="logoutBtn" class="sidebar-item text-secondary hover:text-primary w-full justify-start">
+                <span class="material-symbols-outlined">logout</span>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto p-6 lg:p-8">
+        <div class="max-w-7xl mx-auto">
+            <!-- Welcome Header -->
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold" id="welcomeMessage">Welcome back, <span id="residentName">Resident</span>.</h1>
+                <p class="text-secondary mt-1" id="greetingNote">Everything is looking good. You have no pending notifications.</p>
+            </div>
+
+            <!-- Two Column Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <!-- Left Column: Room Info + Financial Status -->
+                <div class="space-y-6">
+                    <!-- Your Room Card -->
+                    <div class="bg-surface-container-lowest border border-surface-variant rounded-xl p-6 shadow-sm">
+                        <h2 class="text-lg font-bold mb-4">Your Room</h2>
+                        <div id="roomDetails" class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="text-secondary">Room Number</span>
+                                <span class="font-bold text-lg" id="roomNumber">—</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-secondary">Floor</span>
+                                <span id="roomFloor">—</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-secondary">Type</span>
+                                <span id="roomType">—</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-secondary">Rent per Month</span>
+                                <span id="rentAmount">—</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Financial Status Card -->
+                    <div class="bg-surface-container-lowest border border-surface-variant rounded-xl p-6 shadow-sm">
+                        <h2 class="text-lg font-bold mb-4">Financial Status</h2>
+                        <div class="mb-4">
+                            <p class="text-secondary text-sm">Current Balance</p>
+                            <p class="text-3xl font-bold" id="currentBalance">$0.00</p>
+                            <p id="paymentDueText" class="text-sm text-success mt-1">✅ No pending dues</p>
+                        </div>
+                        <div class="border-t border-surface-variant pt-4">
+                            <div class="flex justify-between">
+                                <span class="text-secondary">Next Payment Due</span>
+                                <span class="font-semibold" id="nextDueDate">—</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Recent Notices -->
+                <div class="bg-surface-container-lowest border border-surface-variant rounded-xl p-6 shadow-sm">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-bold">Recent Notices</h2>
+                        <a href="notices.html" class="text-primary text-sm font-medium">View All</a>
+                    </div>
+                    <div id="noticesList" class="space-y-4">
+                        <p class="text-secondary">Loading notices...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Action Buttons -->
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
+                <a href="payment_request.html" class="bg-primary text-white text-center py-2 px-3 rounded-lg text-sm font-medium hover:opacity-90 transition">Pay Now</a>
+                <a href="notices.html" class="bg-surface-container-lowest border border-surface-variant text-on-surface text-center py-2 px-3 rounded-lg text-sm font-medium hover:bg-surface-container-high transition">View All Notices</a>
+                <a href="complaints.html" class="bg-surface-container-lowest border border-surface-variant text-on-surface text-center py-2 px-3 rounded-lg text-sm font-medium hover:bg-surface-container-high transition">Request Repair</a>
+                <button onclick="openBookingModal()" class="bg-surface-container-lowest border border-surface-variant text-on-surface text-center py-2 px-3 rounded-lg text-sm font-medium hover:bg-surface-container-high transition">Book Study Room</button>
+                <button onclick="openLaundryModal()" class="bg-surface-container-lowest border border-surface-variant text-on-surface text-center py-2 px-3 rounded-lg text-sm font-medium hover:bg-surface-container-high transition">Laundry Status</button>
+                <button onclick="openContactModal()" class="bg-surface-container-lowest border border-surface-variant text-on-surface text-center py-2 px-3 rounded-lg text-sm font-medium hover:bg-surface-container-high transition">Contact Manager</button>
+            </div>
+
+            <!-- Footer -->
+            <footer class="text-center text-secondary text-xs border-t border-surface-variant pt-6 mt-4">
+                Adormas © 2025 Dorm Management Systems. All rights reserved.
+                <div class="flex justify-center gap-4 mt-2">
+                    <a href="#" class="hover:text-primary">Terms of Service</a>
+                    <a href="#" class="hover:text-primary">Privacy Policy</a>
+                    <a href="#" class="hover:text-primary">Resident Portal FAQ</a>
+                </div>
+            </footer>
+        </div>
+    </main>
+</div>
+
+<!-- Study Room Booking Modal -->
+<div id="bookingModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+        <h3 class="text-xl font-bold mb-4">Book Study Room</h3>
+        <div class="space-y-4">
+            <div>
+                <label class="text-sm font-semibold">Select Date</label>
+                <input type="date" id="bookingDate" class="w-full border border-surface-variant rounded-lg p-2 mt-1">
+            </div>
+            <div>
+                <label class="text-sm font-semibold">Select Time Slot</label>
+                <select id="bookingTime" class="w-full border border-surface-variant rounded-lg p-2 mt-1">
+                    <option>09:00 AM - 11:00 AM</option>
+                    <option>11:00 AM - 1:00 PM</option>
+                    <option>1:00 PM - 3:00 PM</option>
+                    <option>3:00 PM - 5:00 PM</option>
+                    <option>5:00 PM - 7:00 PM</option>
+                </select>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="submitBooking()" class="flex-1 bg-primary text-white py-2 rounded-lg font-semibold hover:opacity-90">Book</button>
+                <button onclick="closeBookingModal()" class="flex-1 bg-surface-variant text-on-surface py-2 rounded-lg font-semibold hover:bg-surface-variant/80">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Laundry Status Modal -->
+<div id="laundryModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+        <h3 class="text-xl font-bold mb-4">Laundry Room Status</h3>
+        <div class="space-y-3">
+            <div class="p-3 bg-blue-50 border border-primary rounded-lg">
+                <p class="text-sm font-semibold">Machine 1</p>
+                <p class="text-sm text-secondary">Available - Ready to use</p>
+            </div>
+            <div class="p-3 bg-orange-50 border border-orange-400 rounded-lg">
+                <p class="text-sm font-semibold">Machine 2</p>
+                <p class="text-sm text-secondary">In Use - 15 mins remaining</p>
+            </div>
+            <div class="p-3 bg-blue-50 border border-primary rounded-lg">
+                <p class="text-sm font-semibold">Machine 3</p>
+                <p class="text-sm text-secondary">Available - Ready to use</p>
+            </div>
+            <button onclick="closeLaundryModal()" class="w-full bg-primary text-white py-2 rounded-lg font-semibold hover:opacity-90">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Contact Manager Modal -->
+<div id="contactModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+        <h3 class="text-xl font-bold mb-4">Contact Dorm Manager</h3>
+        <div class="space-y-4">
+            <div>
+                <label class="text-sm font-semibold">Subject</label>
+                <input type="text" id="contactSubject" class="w-full border border-surface-variant rounded-lg p-2 mt-1" placeholder="Your subject">
+            </div>
+            <div>
+                <label class="text-sm font-semibold">Message</label>
+                <textarea id="contactMessage" class="w-full border border-surface-variant rounded-lg p-2 mt-1 h-24" placeholder="Your message"></textarea>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="submitContact()" class="flex-1 bg-primary text-white py-2 rounded-lg font-semibold hover:opacity-90">Send</button>
+                <button onclick="closeContactModal()" class="flex-1 bg-surface-variant text-on-surface py-2 rounded-lg font-semibold hover:bg-surface-variant/80">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+
+    if (!token || role !== 'resident') {
+        window.location.href = 'login.html';
+    }
+
+    // Sidebar Toggle for Mobile
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const sidebarClose = document.getElementById('sidebarClose');
+
+    sidebarToggle.addEventListener('click', () => {
+        sidebar.classList.add('show');
+        overlay.classList.add('show');
+    });
+
+    sidebarClose.addEventListener('click', () => {
+        sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+    });
+
+    overlay.addEventListener('click', () => {
+        sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+    });
+
+    // Close sidebar on nav click (mobile)
+    document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.addEventListener('click', () => {
+            sidebar.classList.remove('show');
+            overlay.classList.remove('show');
+        });
+    });
+
+    // Helper API call
+    async function apiCall(route) {
+        const res = await fetch(`/adormas/api/index.php?route=${route}`, {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (!res.ok) throw new Error(`API error: ${res.status}`);
+        return res.json();
+    }
+
+    // Format date
+    function formatDate(date) {
+        return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    }
+
+    // Load profile and room
+    async function loadProfileAndRoom() {
+        try {
+            const profile = await apiCall('resident/profile');
+            document.getElementById('residentName').innerText = profile.full_name;
+            if (profile.current_room) {
+                document.getElementById('roomNumber').innerText = profile.current_room.room_number;
+                document.getElementById('roomFloor').innerText = `${profile.current_room.floor}th Floor`;
+                document.getElementById('roomType').innerText = profile.current_room.type.charAt(0).toUpperCase() + profile.current_room.type.slice(1);
+                document.getElementById('rentAmount').innerText = `$${profile.current_room.rent_per_month}/month`;
+            } else {
+                document.getElementById('roomDetails').innerHTML = '<p class="text-error">No room assigned yet. Contact admin.</p>';
+            }
+        } catch (err) {
+            console.error('Profile load error:', err);
+        }
+    }
+
+    // Load notices
+    async function loadNotices() {
+        try {
+            const notices = await apiCall('resident/notices');
+            const container = document.getElementById('noticesList');
+            if (!notices.length) {
+                container.innerHTML = '<p class="text-secondary">No announcements.</p>';
+                return;
+            }
+            const latest = notices.slice(0, 3);
+            container.innerHTML = latest.map(notice => {
+                let icon = 'campaign';
+                if (notice.title.toLowerCase().includes('maintenance')) icon = 'handyman';
+                else if (notice.title.toLowerCase().includes('event')) icon = 'celebration';
+                else if (notice.title.toLowerCase().includes('lease') || notice.title.toLowerCase().includes('renewal')) icon = 'description';
+                return `
+                    <div class="flex gap-3">
+                        <span class="material-symbols-outlined text-secondary">${icon}</span>
+                        <div>
+                            <h4 class="font-semibold">${escapeHtml(notice.title)}</h4>
+                            <p class="text-sm text-secondary">${escapeHtml(notice.content.substring(0, 80))}${notice.content.length > 80 ? '...' : ''}</p>
+                            <span class="text-xs text-secondary">${new Date(notice.posted_at).toLocaleDateString()}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            console.error('Notices error:', err);
+            document.getElementById('noticesList').innerHTML = '<p class="text-error">Could not load notices.</p>';
+        }
+    }
+
+    // Load financial status
+    async function loadFinancialStatus() {
+        try {
+            const payments = await apiCall('resident/payments');
+            const profile = await apiCall('resident/profile');
+            if (!profile.current_room) {
+                document.getElementById('currentBalance').innerText = 'N/A';
+                document.getElementById('paymentDueText').innerHTML = '⚠️ No room assigned';
+                return;
+            }
+            const monthlyRent = profile.current_room.rent_per_month;
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth();
+
+            let isCurrentMonthPaid = false;
+            for (let p of payments) {
+                const paymentDate = new Date(p.payment_date);
+                if (paymentDate.getFullYear() === currentYear && paymentDate.getMonth() === currentMonth) {
+                    isCurrentMonthPaid = true;
+                    break;
+                }
+            }
+
+            if (isCurrentMonthPaid) {
+                document.getElementById('currentBalance').innerText = '$0.00';
+                document.getElementById('paymentDueText').innerHTML = '✅ All paid up to date';
+                const nextDue = new Date(currentYear, currentMonth + 1, 1);
+                document.getElementById('nextDueDate').innerText = formatDate(nextDue);
+            } else {
+                const unpaid = monthlyRent;
+                document.getElementById('currentBalance').innerHTML = `<span class="text-error">$${unpaid.toFixed(2)}</span>`;
+                document.getElementById('paymentDueText').innerHTML = `⚠️ Payment due for ${now.toLocaleString('default', { month: 'long' })}`;
+                const dueDate = new Date(currentYear, currentMonth, 15);
+                document.getElementById('nextDueDate').innerText = formatDate(dueDate);
+            }
+        } catch (err) {
+            console.error('Financial status error:', err);
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.clear();
+        window.location.href = 'login.html';
+    });
+
+    // Load all data
+    loadProfileAndRoom();
+    loadNotices();
+    loadFinancialStatus();
+
+    // Modal Functions
+    function openBookingModal() {
+        document.getElementById('bookingModal').classList.remove('hidden');
+        document.getElementById('bookingModal').classList.add('flex');
+    }
+
+    function closeBookingModal() {
+        document.getElementById('bookingModal').classList.add('hidden');
+        document.getElementById('bookingModal').classList.remove('flex');
+    }
+
+    function submitBooking() {
+        const date = document.getElementById('bookingDate').value;
+        const time = document.getElementById('bookingTime').value;
+        if (!date) {
+            alert('Please select a date');
+            return;
+        }
+        alert(`Study room booked for ${date} at ${time}. Confirmation sent to your email.`);
+        closeBookingModal();
+    }
+
+    function openLaundryModal() {
+        document.getElementById('laundryModal').classList.remove('hidden');
+        document.getElementById('laundryModal').classList.add('flex');
+    }
+
+    function closeLaundryModal() {
+        document.getElementById('laundryModal').classList.add('hidden');
+        document.getElementById('laundryModal').classList.remove('flex');
+    }
+
+    function openContactModal() {
+        document.getElementById('contactModal').classList.remove('hidden');
+        document.getElementById('contactModal').classList.add('flex');
+    }
+
+    function closeContactModal() {
+        document.getElementById('contactModal').classList.add('hidden');
+        document.getElementById('contactModal').classList.remove('flex');
+    }
+
+    function submitContact() {
+        const subject = document.getElementById('contactSubject').value;
+        const message = document.getElementById('contactMessage').value;
+        if (!subject || !message) {
+            alert('Please fill in all fields');
+            return;
+        }
+        alert('Your message has been sent to the Dorm Manager.');
+        document.getElementById('contactSubject').value = '';
+        document.getElementById('contactMessage').value = '';
+        closeContactModal();
+    }
+
+    // Close modals on background click
+    document.getElementById('bookingModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'bookingModal') closeBookingModal();
+    });
+    document.getElementById('laundryModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'laundryModal') closeLaundryModal();
+    });
+    document.getElementById('contactModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'contactModal') closeContactModal();
+    });
+</script>
+</body>
+</html>
